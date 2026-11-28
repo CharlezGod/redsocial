@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EcoImpacto | Algo salió mal</title>
+
+    <!-- Mismos recursos que usa el resto de la aplicación (Bootstrap, Font Awesome y style.css).
+         Se enlazan directamente para que esta página funcione aunque falle otra plantilla. -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css" th:href="@{/style.css}">
+</head>
+<body class="bg-light">
+
+<div class="min-vh-100 d-flex flex-column bg-gradient-custom">
+
+    <!-- Barra superior igual a la de la landing page -->
+    <nav class="navbar bg-white shadow-sm px-3 px-md-4">
+        <div class="container-fluid p-0">
+            <a class="navbar-brand fw-bold text-primary d-flex align-items-center gap-2" th:href="@{/}">
+                <i class="fas fa-leaf fs-3"></i>
+                <span class="fs-4">EcoImpacto</span>
+                <small class="text-secondary fw-semibold border-start ps-2 d-none d-sm-inline">Red Social</small>
+            </a>
+        </div>
+    </nav>
+
+    <main class="container my-auto py-5 text-center px-4">
+        <div class="row justify-content-center">
+            <div class="col-lg-7 col-xl-6">
+                <div class="card border-0 shadow-lg rounded-4 p-4 p-md-5">
+
+                    <div class="mx-auto mb-3 rounded-circle bg-primary bg-opacity-10 text-primary d-flex align-items-center justify-content-center"
+                         style="width: 84px; height: 84px;">
+                        <i class="fas fa-fw fs-2"
+                           th:classappend="${status == 404} ? 'fa-map-location-dot' : (${status == 403 or status == 401} ? 'fa-lock' : 'fa-triangle-exclamation')"></i>
+                    </div>
+
+                    <!-- Código de error -->
+                    <h1 class="display-1 fw-extrabold text-primary mb-0" th:text="${status != null} ? ${status} : 'Error'">404</h1>
+
+                    <!-- Mensaje según el código (th:switch / th:case) -->
+                    <div th:switch="${status}">
+                        <div th:case="404">
+                            <h2 class="h3 fw-bold text-dark mt-2">Página no encontrada</h2>
+                            <p class="text-secondary">La dirección que buscas no existe o fue movida. Revisa que esté bien escrita.</p>
+                        </div>
+                        <div th:case="403">
+                            <h2 class="h3 fw-bold text-dark mt-2">Acceso denegado</h2>
+                            <p class="text-secondary">No tienes permisos para ver esta sección.</p>
+                        </div>
+                        <div th:case="401">
+                            <h2 class="h3 fw-bold text-dark mt-2">Debes iniciar sesión</h2>
+                            <p class="text-secondary">Necesitas una cuenta activa para acceder a este contenido.</p>
+                        </div>
+                        <div th:case="405">
+                            <h2 class="h3 fw-bold text-dark mt-2">Acción no permitida</h2>
+                            <p class="text-secondary">Esta dirección no admite el tipo de solicitud realizado.</p>
+                        </div>
+                        <div th:case="*">
+                            <h2 class="h3 fw-bold text-dark mt-2">Algo salió mal</h2>
+                            <p class="text-secondary">Ocurrió un problema inesperado en el servidor. Inténtalo de nuevo en unos minutos.</p>
+                        </div>
+                    </div>
+
+                    <!-- Condicional: solo se muestra si el servidor informa la ruta solicitada -->
+                    <p class="small text-muted mb-4" th:if="${path != null}">
+                        <i class="fas fa-link me-1"></i> Ruta solicitada:
+                        <code class="text-dark" th:text="${path}">/ruta</code>
+                    </p>
+
+                    <div class="d-flex flex-column flex-sm-row justify-content-center gap-3">
+                        <a class="btn btn-primary btn-lg rounded-pill px-4 shadow-sm fw-semibold" th:href="@{/}">
+                            <i class="fas fa-house me-2"></i> Volver al inicio
+                        </a>
+                        <a class="btn btn-outline-secondary btn-lg rounded-pill px-4 fw-semibold" href="javascript:history.back()">
+                            <i class="fas fa-arrow-left me-2"></i> Regresar
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+</body>
+</html>

@@ -7,8 +7,6 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Pattern;
-import jakarta.validation.constraints.Size;
 
 @Entity
 @Table(name = "usuarios")
@@ -18,23 +16,19 @@ public class Usuario {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @NotBlank(message = "El nombre completo es obligatorio.")
-    @Size(max = 100, message = "El nombre no puede superar los 100 caracteres.")
+    @NotBlank
     private String nombre;
 
-    // Cambiamos el nombre físico en la BD a "username" para evitar conflictos con la palabra reservada USER en Postgres
-    @NotBlank(message = "El usuario es obligatorio.")
-    @Size(min = 3, max = 30, message = "El usuario debe tener entre 3 y 30 caracteres.")
-    @Pattern(regexp = "^[A-Za-z0-9_.]+$", message = "El usuario solo puede tener letras, números, punto y guion bajo.")
+    // Nombre físico "username" en la BD para evitar la palabra reservada USER de PostgreSQL
+    @NotBlank
     @Column(name = "username", unique = true, nullable = false)
     private String user;
 
-    @NotBlank(message = "La contraseña es obligatoria.")
-    @Size(min = 4, max = 50, message = "La contraseña debe tener entre 4 y 50 caracteres.")
-    @Column(nullable = false)
+    // Guarda el hash BCrypt de la contraseña (60 caracteres), nunca el texto original
+    @NotBlank
+    @Column(nullable = false, length = 100)
     private String pass;
 
-    @Pattern(regexp = "ADMIN|TRABAJADOR|USUARIO", message = "El rol debe ser ADMIN, TRABAJADOR o USUARIO.")
     private String rol;
 
     public Usuario() {}

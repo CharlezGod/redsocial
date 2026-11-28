@@ -1,6 +1,44 @@
 // --- 1. BASES DE DATOS Y ESTADO LOCAL ---
 const API_URL = '/api';
 
+// --- SEGURIDAD (Spring Security + JWT) ---
+const TOKEN_KEY = 'token_jwt';
+const fetchOriginal = window.fetch.bind(window);
+
+// Agrega el token a las peticiones de la API (excepto registro/login) y detecta sesiones vencidas
+window.fetch = function (url, opciones = {}) {
+    const esApiPropia = typeof url === 'string' && url.startsWith(API_URL + '/');
+    const esAuth = typeof url === 'string' && url.startsWith(API_URL + '/auth/');
+
+    if (esApiPropia && !esAuth) {
+        const token = localStorage.getItem(TOKEN_KEY);
+        if (token) {
+            opciones = { ...opciones, headers: { ...(opciones.headers || {}), 'Authorization': 'Bearer ' + token } };
+        }
+    }
+    return fetchOriginal(url, opciones).then(res => {
+        if (esApiPropia && !esAuth && res.status === 401) {
+            sesionVencida();
+        }
+        return res;
+    });
+};
+
+function limpiarSesion() {
+    localStorage.removeItem('sesion_activa');
+    localStorage.removeItem('rol_activo');
+    localStorage.removeItem(TOKEN_KEY);
+}
+
+let avisoSesionMostrado = false;
+function sesionVencida() {
+    if (avisoSesionMostrado) return;
+    avisoSesionMostrado = true;
+    limpiarSesion();
+    alert('Tu sesión expiró o no es válida. Inicia sesión nuevamente.');
+    location.reload();
+}
+
 let misionesDB = [];
 let reportesDB = [];
 
@@ -197,6 +235,7 @@ if (formLog) {
                 const usuarioValido = await res.json();
                 const rolUsuario = usuarioValido.rol || 'CIUDADANO';
 
+                localStorage.setItem(TOKEN_KEY, usuarioValido.token);
                 localStorage.setItem('sesion_activa', usuarioValido.nombre);
                 localStorage.setItem('rol_activo', rolUsuario);
 
@@ -204,7 +243,7 @@ if (formLog) {
                 cerrarAuth();
                 mostrarDashboard();
             } else {
-                alert('Usuario o contraseña incorrectos.');
+                alert(await leerMensajeError(res, 'Usuario o contraseña incorrectos.'));
             }
         } catch (err) {
             console.error(err);
@@ -225,8 +264,7 @@ function mostrarDashboard() {
 }
 
 function cerrarSesion() {
-    localStorage.removeItem('sesion_activa');
-    localStorage.removeItem('rol_activo');
+    limpiarSesion();
     location.reload(); 
 }
 
@@ -374,24 +412,11 @@ async function guardarReporteMapa(lat, lng, aqi) {
         });
 
         if (resRep.ok) {
-            const nuevoReporte = await resRep.json();
-            reportesDB.push(nuevoReporte);
-
-            const resMis = await fetch(`${API_URL}/misiones`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ titulo, ubicacion, aqi, estado: "Pendiente" })
-            });
-
-            if (resMis.ok) {
-                const nuevaMision = await resMis.json();
-                misionesDB.push(nuevaMision);
-            }
+            // El servidor guarda el reporte y crea automáticamente su misión pendiente
+            await cargarDatosServidor();
 
             mapaIntegrado.closePopup(); 
             dibujarMarcadoresGuardados();
-            actualizarTablaReportes();
-            actualizarTablaMisiones(); 
         } else {
             alert(await leerMensajeError(resRep, "No se pudo guardar el reporte."));
         }
