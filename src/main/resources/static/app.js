@@ -9,15 +9,19 @@ const fetchOriginal = window.fetch.bind(window);
 window.fetch = function (url, opciones = {}) {
     const esApiPropia = typeof url === 'string' && url.startsWith(API_URL + '/');
     const esAuth = typeof url === 'string' && url.startsWith(API_URL + '/auth/');
+    let tokenEnviado = false;
 
     if (esApiPropia && !esAuth) {
         const token = localStorage.getItem(TOKEN_KEY);
         if (token) {
+            tokenEnviado = true;
             opciones = { ...opciones, headers: { ...(opciones.headers || {}), 'Authorization': 'Bearer ' + token } };
         }
     }
     return fetchOriginal(url, opciones).then(res => {
-        if (esApiPropia && !esAuth && res.status === 401) {
+        // Solo se avisa de "sesión vencida" si se envió un token y el servidor lo rechazó.
+        // Si no había sesión iniciada, el 401 se devuelve tal cual (útil para las pruebas).
+        if (esApiPropia && !esAuth && res.status === 401 && tokenEnviado) {
             sesionVencida();
         }
         return res;
